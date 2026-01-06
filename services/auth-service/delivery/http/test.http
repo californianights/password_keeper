@@ -1,0 +1,52 @@
+### Register new user - success
+POST http://localhost:8081/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "user1@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Register new user - missing field
+POST http://localhost:8081/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "user2@example.com"
+}
+
+###
+
+### Login - success
+POST http://localhost:8081/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "user1@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Login - wrong password
+POST http://localhost:8081/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "user1@example.com",
+  "password": "wrongpassword"
+}
+
+###
+
+### Login - missing field
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "user1@example.com"
+}
+
+###
