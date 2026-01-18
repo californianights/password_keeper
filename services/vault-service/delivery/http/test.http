@@ -1,0 +1,68 @@
+### Create vault item
+POST http://localhost:8082/api/v1/vault/items
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+Content-Type: application/json
+
+{
+  "name": "My Secret",
+  "username": "user1",
+  "service": "gmail",
+  "tags": ["personal", "email"],
+  "secret": "supersecret123",
+  "expires_at": "2026-12-31T23:59:59Z"
+}
+
+### Get all vault items
+GET http://localhost:8082/api/v1/vault/items
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+
+### Get vault item by ID
+GET http://localhost:8082/api/v1/vault/items/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+
+### Get vault item by ID, specific version
+GET http://localhost:8082/api/v1/vault/items/1?version=2
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+
+### Update vault item
+PUT http://localhost:8082/api/v1/vault/items/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+Content-Type: application/json
+
+{
+  "name": "My Secret Updated",
+  "username": "user1",
+  "service": "gmail",
+  "tags": ["personal", "email"],
+  "secret": "newsecret456",
+  "expires_at": "2027-01-01T00:00:00Z"
+}
+
+### Delete vault item
+DELETE http://localhost:8082/api/v1/vault/items/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+
+### Get all versions of a vault item
+GET http://localhost:8082/api/v1/vault/items/1/versions
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+
+### Search vault items by name
+# GET http://localhost:8082/api/v1/vault/items/search?name=Secret
+# Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+# Content-Type: application/json
+
+# ###
+
+# ### Search vault items by tag
+# GET http://localhost:8082/api/v1/vault/items/search?tag=personal
+# Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+# Content-Type: application/json
+
+# ###
+
+# ### Search vault items by name + service + tag
+# GET http://localhost:8082/api/v1/vault/items/search?name=Secret&service=gmail&tag=email
+# Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzY4OTUzNzI3LCJzdWIiOjF9.U7RqiSCBhjp8hZWwxgSy8HXpr4THm3IW9NCMVPQSg68
+# Content-Type: application/json
+
+
