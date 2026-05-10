@@ -10,9 +10,9 @@ import (
 
 	"vault-service/delivery/http"
 	service "vault-service/internal/domain/vault"
-	infra "vault-service/internal/infrastructure"
-	"vault-service/internal/infrastructure/config"
-	migrations "vault-service/internal/infrastructure/db"
+	infra "vault-service/internal/infra"
+	"vault-service/internal/infra/config"
+	migrations "vault-service/internal/infra/db"
 
 	_ "github.com/lib/pq"
 )

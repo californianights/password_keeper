@@ -2,6 +2,7 @@ package http
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -17,7 +18,7 @@ type Service interface {
 	GetVersion(itemID uint, version int, ownerID uint) (*domain.VaultItemVersion, error)
 	GetVersions(itemID uint, ownerID uint) ([]*domain.VaultItemVersion, error)
 	ListByOwner(ownerID uint) ([]*domain.VaultItem, error)
-	// Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error)
+	Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error)
 }
 
 type VaultHandler struct {
@@ -29,15 +30,9 @@ func NewVaultHandler(svc Service) *VaultHandler {
 }
 
 func (h *VaultHandler) CreateItem(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if tokenStr == "" {
-		return c.Status(401).JSON(fiber.Map{"error": "missing token"})
-	}
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
-	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
-	if err != nil {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 
@@ -53,12 +48,9 @@ func (h *VaultHandler) CreateItem(c *fiber.Ctx) error {
 }
 
 func (h *VaultHandler) GetItems(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
-	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
-	if err != nil {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 	items, err := h.svc.ListByOwner(ownerID)
@@ -69,12 +61,9 @@ func (h *VaultHandler) GetItems(c *fiber.Ctx) error {
 }
 
 func (h *VaultHandler) UpdateItem(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
-	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
-	if err != nil {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 	idStr := c.Params("id")
@@ -94,13 +83,38 @@ func (h *VaultHandler) UpdateItem(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 
-func (h *VaultHandler) GetItem(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
+func (h *VaultHandler) Search(c *fiber.Ctx) error {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
+		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
+	name := c.Query("name")
+	serviceQ := c.Query("service")
+	tag := c.Query("tag")
+	var from *time.Time
+	var to *time.Time
+	if v := c.Query("created_from"); v != "" {
+		if t, err := time.Parse(time.RFC3339, v); err == nil {
+			from = &t
+		}
+	}
+	if v := c.Query("created_to"); v != "" {
+		if t, err := time.Parse(time.RFC3339, v); err == nil {
+			to = &t
+		}
+	}
+	res, err := h.svc.Search(ownerID, name, serviceQ, tag, from, to)
 	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "server error"})
+	}
+	return c.JSON(res)
+}
+
+func (h *VaultHandler) GetItem(c *fiber.Ctx) error {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 	idStr := c.Params("id")
@@ -135,12 +149,9 @@ func (h *VaultHandler) GetItem(c *fiber.Ctx) error {
 }
 
 func (h *VaultHandler) GetItemsVersions(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
-	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
-	if err != nil {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 	idStr := c.Params("id")
@@ -187,12 +198,9 @@ func (h *VaultHandler) GetItemsVersions(c *fiber.Ctx) error {
 // }
 
 func (h *VaultHandler) DeleteItem(c *fiber.Ctx) error {
-	tokenStr := c.Get("Authorization")
-	if len(tokenStr) > 7 && tokenStr[:7] == "Bearer " {
-		tokenStr = tokenStr[7:]
-	}
-	ownerID, err := h.svc.ValidateToken(tokenStr)
-	if err != nil {
+	ownerIDIface := c.Locals("owner_id")
+	ownerID, ok := ownerIDIface.(uint)
+	if !ok {
 		return c.Status(401).JSON(fiber.Map{"error": "invalid token"})
 	}
 	idStr := c.Params("id")

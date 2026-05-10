@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"vault-service/internal/domain"
 
@@ -36,10 +37,18 @@ func (m *mockSvc) ListByOwner(ownerID uint) ([]*domain.VaultItem, error) {
 	return nil, nil
 }
 
+func (m *mockSvc) Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error) {
+	if m.created != nil && m.created.OwnerID == ownerID {
+		return []*domain.VaultItem{m.created}, nil
+	}
+	return nil, nil
+}
+
 func TestCreateItem_SuccessAndAuthFail(t *testing.T) {
 	m := &mockSvc{validID: 3}
 	h := NewVaultHandler(m)
 	app := fiber.New()
+	app.Use(AuthMiddleware(m))
 	app.Post("/items", h.CreateItem)
 
 	body := `{"name":"n","username":"u","service":"s","tags":["a"],"secret":"sec"}`
@@ -62,6 +71,7 @@ func TestCreateItem_SuccessAndAuthFail(t *testing.T) {
 	m2 := &mockSvc{validateErr: errors.New("bad")}
 	h2 := NewVaultHandler(m2)
 	app2 := fiber.New()
+	app2.Use(AuthMiddleware(m2))
 	app2.Post("/items", h2.CreateItem)
 	req2 := httptest.NewRequest("POST", "/items", strings.NewReader(body))
 	req2.Header.Set("Content-Type", "application/json")
@@ -75,6 +85,7 @@ func TestGetItems_ListAndGetItem(t *testing.T) {
 	m := &mockSvc{validID: 4}
 	h := NewVaultHandler(m)
 	app := fiber.New()
+	app.Use(AuthMiddleware(m))
 	app.Get("/items", h.GetItems)
 	app.Post("/items", h.CreateItem)
 

@@ -27,6 +27,13 @@ func (m *mockSvc2) GetVersion(itemID uint, version int, ownerID uint) (*domain.V
 func (m *mockSvc2) GetVersions(itemID uint, ownerID uint) ([]*domain.VaultItemVersion, error) { return []*domain.VaultItemVersion{{ID:1, ItemID:itemIDPlaceholder(), Version:1, Secret:"s", CreatedAt: time.Now()}}, nil }
 func (m *mockSvc2) ListByOwner(ownerID uint) ([]*domain.VaultItem, error) { if m.created != nil && m.created.OwnerID == ownerID { return []*domain.VaultItem{m.created}, nil }; return nil, nil }
 
+func (m *mockSvc2) Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error) {
+    if m.created != nil && m.created.OwnerID == ownerID {
+        return []*domain.VaultItem{m.created}, nil
+    }
+    return nil, nil
+}
+
 // helper to avoid referencing itemID constant at compile top-level
 func itemIDPlaceholder() uint { return 77 }
 
@@ -34,6 +41,7 @@ func TestUpdateItem_BadRequestAndSuccess(t *testing.T) {
     m := &mockSvc2{validID: 5}
     h := NewVaultHandler(m)
     app := fiber.New()
+    app.Use(AuthMiddleware(m))
     app.Put("/items/:id", h.UpdateItem)
 
     // invalid body
@@ -57,6 +65,7 @@ func TestGetItemsVersions_And_DeleteItem(t *testing.T) {
     m := &mockSvc2{validID: 6}
     h := NewVaultHandler(m)
     app := fiber.New()
+    app.Use(AuthMiddleware(m))
     app.Get("/items/:id/versions", h.GetItemsVersions)
     app.Delete("/items/:id", h.DeleteItem)
 

@@ -9,6 +9,7 @@ import (
 	"vault-service/internal/domain"
 )
 
+//go:generate minimock -i VaultRepository -o ./mock -s _mock.go
 type VaultRepository interface {
 	Create(item *domain.VaultItem) error
 	UpdateMetadata(item *domain.VaultItem) error
@@ -128,6 +129,6 @@ func (s *VaultService) ListByOwner(ownerID uint) ([]*domain.VaultItem, error) {
 	return s.repo.ListByOwner(ownerID)
 }
 
-// func (s *VaultService) Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error) {
-// 	return s.repo.Search(ownerID, name, service, tag, createdFrom, createdTo)
-// }
+func (s *VaultService) Search(ownerID uint, name string, service string, tag string, createdFrom *time.Time, createdTo *time.Time) ([]*domain.VaultItem, error) {
+	return s.repo.Search(ownerID, name, service, tag, createdFrom, createdTo)
+}

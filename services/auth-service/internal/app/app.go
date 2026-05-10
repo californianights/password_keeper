@@ -1,20 +1,17 @@
 package app
 
 import (
-	"auth-service/delivery/http"
-	service "auth-service/internal/domain/auth"
-	"auth-service/internal/infra"
+	auth_http "auth-service/delivery/auth/http"
+	profile_http "auth-service/delivery/profile/http"
+	auth_repository "auth-service/internal/domain/auth/repository"
+	auth_service "auth-service/internal/domain/auth/service"
+	pg_repository "auth-service/internal/domain/profile/repository"
+	profile_service "auth-service/internal/domain/profile/service"
 	"auth-service/internal/infra/config"
-	"database/sql"
+	"auth-service/internal/infra/db"
+	jwtmanager "auth-service/internal/infra/jwt"
+	"context"
 	"fmt"
-	"os"
-
-	_ "github.com/lib/pq"
-
-	migrations "auth-service/internal/infra/db"
-
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
 type App struct {
@@ -25,29 +22,50 @@ type App struct {
 func NewApp(configPath string) (*App, error) {
 	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("config.LoadConfig %w", err)
 	}
 
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=disable TimeZone=UTC",
-		cfg.Database.Host, os.ExpandEnv(cfg.Database.User), os.ExpandEnv(cfg.Database.Password), os.ExpandEnv(cfg.Database.DBName), cfg.Database.Port)
+	redis_ctx, redis_cancel := context.WithTimeout(context.Background(), cfg.RedisClient.Timeout)
+	defer redis_cancel()
 
-	sqldb, err := sql.Open("postgres", dsn)
+	clientCfg := db.Config{
+		Addr:     cfg.RedisClient.Addr,
+		Password: cfg.RedisClient.Password,
+		DB:       cfg.RedisClient.DB,
+		Timeout:  cfg.RedisClient.Timeout,
+	}
+
+	redisClient, err := db.NewRedisClient(redis_ctx, clientCfg)
 	if err != nil {
 		return nil, err
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+
+	postgresCtx, pg_cancel := context.WithTimeout(context.Background(), cfg.PostgresClient.Timeout)
+	defer pg_cancel()
+
+	postgresDb, err := db.NewPostgresClient(postgresCtx, cfg.MakeDSN())
+
+	postgres_repo := pg_repository.NewProfileRepository(postgresDb)
+
+	redis_repo := auth_repository.NewRedisRepository(redisClient)
+	jwtManager, err := jwtmanager.NewJWTManager(
+		cfg.JWTManager.PrivatePemPath,
+		cfg.JWTManager.PublicPemPath,
+		cfg.JWTManager.AccessTTL,
+		cfg.JWTManager.RefreshTTL,
+	)
 	if err != nil {
 		return nil, err
 	}
+	profileService := profile_service.NewProfileService(postgres_repo)
+	profile_handler := profile_http.NewProfileHandler(profileService)
 
-	migrations.RunMigrations(sqldb)
-
-	repo := infra.NewUserRepository(db)
-	svc := service.NewAuthService(repo, os.Getenv(cfg.JWT.SecretEnv))
-	handler := http.NewAuthHandler(svc)
+	authService := auth_service.NewAuthService(redis_repo, profileService, jwtManager)
+	auth_handler := auth_http.NewAuthHandler(authService)
 
 	server := NewHttpServer()
-	http.SetupRoutes(server.App(), handler)
+	auth_http.SetupRoutes(server.App(), auth_handler)
+	profile_http.SetupRoutes(server.App(), profile_handler)
 
 	return &App{Server: server, Config: cfg}, nil
 }

@@ -1,4 +1,4 @@
-package infrastructure
+package infra
 
 import (
 	"database/sql/driver"
@@ -105,7 +105,6 @@ func (r *VaultRepository) Create(item *domain.VaultItem) error {
 // UpdateMetadata updates non-secret metadata fields on the vault item.
 func (r *VaultRepository) UpdateMetadata(item *domain.VaultItem) error {
 	gv, _ := fromDomain(item)
-	// We only update metadata columns, not secret
 	updates := map[string]interface{}{
 		"name":       gv.Name,
 		"username":   gv.Username,
